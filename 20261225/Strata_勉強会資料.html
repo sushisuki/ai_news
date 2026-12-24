@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strata 勉強会資料 — 自分のPCで動く高性能AI</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2430; --muted:#5b6270;
+    --accent:#0ab887; --accent2:#2563eb; --line:#e3e7ee;
+    --warn-bg:#fff7ed; --warn-line:#fdba74;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+    line-height:1.7}
+  .wrap{max-width:960px;margin:0 auto;padding:24px 20px 60px}
+  header.hero{background:linear-gradient(135deg,#0b3b2e,#0ab887);color:#fff;border-radius:16px;
+    padding:28px 28px 24px;margin-bottom:28px}
+  header.hero h1{margin:0 0 6px;font-size:1.7rem}
+  header.hero p{margin:0;color:#d9fff2}
+  .badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    border-radius:999px;padding:2px 12px;font-size:.8rem;margin-right:8px;color:#fff}
+  nav.toc{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+  nav.toc a{background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;text-decoration:none;color:var(--ink);font-size:.9rem}
+  nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;margin-bottom:24px}
+  section h2{margin:0 0 14px;font-size:1.25rem;color:var(--accent2)}
+  section h2 .num{color:var(--accent);margin-right:8px}
+  h3{font-size:1rem;margin:18px 0 8px}
+  p,li{color:var(--ink)}
+  .muted{color:var(--muted);font-size:.9rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:12px 0}
+  .tile{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fbfcfe}
+  .tile b{display:block;margin-bottom:4px}
+  .callout{border-left:4px solid var(--accent2);background:#eef4ff;border-radius:8px;
+    padding:12px 16px;margin:14px 0}
+  .callout.warn{border-left-color:#d97706;background:var(--warn-bg)}
+  .callout .t{font-weight:700;margin-bottom:4px}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.92rem;background:#fff}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f0f4f8;font-weight:700}
+  tr:nth-child(even) td{background:#fafbfd}
+  code{background:#eef1f5;border-radius:4px;padding:1px 6px;font-size:.85em;
+    font-family:Consolas,"Courier New",monospace}
+  pre{background:#0d1520;color:#d7e0ea;border-radius:8px;padding:12px 16px;overflow:auto;
+    font-family:Consolas,"Courier New",monospace;font-size:.85rem;line-height:1.5}
+  .diagram{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .dbox{flex:1;min-width:180px;border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
+  .dbox.gpu{background:#e8f7f1;border-color:#9be5cd}
+  .dbox.ram{background:#eef4ff;border-color:#b6c8f5}
+  .dbox.ssd{background:#fff4ec;border-color:#f5c9a8}
+  .dbox b{display:block;margin-bottom:4px}
+  .footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:10px}
+  a{color:var(--accent2)}
+  @media (max-width:640px){.diagram{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div>
+    <span class="badge">無料</span><span class="badge">オープンソース（MIT）</span><span class="badge">アカウント不要</span><span class="badge">ローカル完結</span>
+  </div>
+  <h1>Strata — あなた自身のパソコンで、高性能なAIを</h1>
+  <p>チャット・コーディング・画像の処理を、すべて自分のPCの上で動かす。<br>
+  <span class="muted" style="color:#cfe8dd">GitHub: github.com/Niko1221/Strata ｜ 対象バージョン: v0.2.41（エンジン 0.1.93）｜ 資料作成日: 2026年12月</span></p>
+</header>
+
+<nav class="toc">
+  <a href="#purpose">① 目的</a>
+  <a href="#how">② 仕組み（MoEとは）</a>
+  <a href="#models">③ 利用できるモデル</a>
+  <a href="#features">④ 機能</a>
+  <a href="#spec">⑤ 必要なPCスペック</a>
+</nav>
+
+<!-- ① 目的 -->
+<section id="purpose">
+  <h2><span class="num">①</span>Strataの目的</h2>
+  <p><strong>「数百GBのGPUメモリを必要とするような大きなAIモデルを、家庭用・一般的なPCで動かすこと」</strong>が中核の目的です。</p>
+  <div class="grid">
+    <div class="tile"><b>高性能AIを自分のPCで</b><p>もともとクラウドの巨大サーバーでしか動かないような大型モデルを、デスクトップPCやMacで動かします。</p></div>
+    <div class="tile"><b>ワンクリックで導入</b><p>Windows / Linux / Mac それぞれのインストーラー1つ。初回起動時にGPUに合ったエンジンを自動ダウンロードします。</p></div>
+    <div class="tile"><b>プライバシーと無料</b><p>データは手元に残り、クラウドAPI代もかからず、アカウント登録も不要。完全無料で使えます。</p></div>
+    <div class="tile"><b>幅広いハードウェア対応</b><p>NVIDIA・AMD・Intel・AppleのGPUを、同じエンジン思想で幅広く対応します。</p></div>
+  </div>
+  <div class="callout">
+    <div class="t">一言でいうと</div>
+    「GPUメモリが12〜24GBしかないPCでも、100GB級のモデルを“PC全体で”動かす」ことを実現するツールです。
+  </div>
+</section>
+
+<!-- ② 仕組み -->
+<section id="how">
+  <h2><span class="num">②</span>Strataの仕組み（MoEとは何かから）</h2>
+
+  <h3>まず「MoE（Mixture of Experts＝専門家混合）」とは</h3>
+  <p>最近の大きな言語モデルの多くは <strong>MoE</strong> という構造をしています。イメージは次のとおりです。</p>
+  <div class="grid">
+    <div class="tile"><b>① 多数の「専門家（エキスパート）」</b><p>モデルの中に、小さな「専門家（エキスパート）」が何万人も用意されています（例：Qwen3.8系では24,576人）。</p></div>
+    <div class="tile"><b>② 言葉ごとに数名だけを選ぶ</b><p>文章を1つ生成するとき、その言葉に使うのは全体のうち数名（例：約10人）だけ。残りは「休んでいる」状態です。</p></div>
+    <div class="tile"><b>③ ルーターが割り振る</b><p>「どの専門家に任せるか」をモデル内の小さな判断係（ルーター）が毎回選びます。</p></div>
+  </div>
+  <p>つまり MoE は「総パラメータ数はとても大きいのに、1回の処理で動くのは一部」というモデルです。これが Strata の鍵になります。</p>
+
+  <h3>Strataの工夫：「PC全体で分担して動かす」</h3>
+  <p>厨房に例えるとわかりやすいでしょう。<strong>よく使う材料は作業台（GPU）に、残りは納戸（RAM）に、大きな記録表は押入れ（SSD）に</strong>、という分担です。</p>
+  <div class="diagram">
+    <div class="dbox gpu"><b>GPU（VRAM）</b><p>最もよく使われる数千の専門家を常置。<br>会話に合わせて「よく使う専門家」を動的に学習・置換（ホットエキスパート機構）。<br>※VRAMは1GB増えるごとに約700人の専門家を増やせる</p></div>
+    <div class="dbox ram"><b>RAM（メモリ）</b><p>すべての専門家を保持。<br>GPUに無い専門家はCPUが同時に計算（GPUと待たせ合わない）。</p></div>
+    <div class="dbox ssd"><b>SSD</b><p>大きな参照テーブル（n-gramテーブル）を保管。<br>1回の処理では数行だけ読む。</p></div>
+  </div>
+  <ul>
+    <li><strong>GPUが主役、CPUとSSDは脇役：</strong>「よく使うもの」をGPUに、「たまにしか使わないもの」をRAM/SSDに置き、足りない分は自動でオーバーフロー（あふれ出し）させます。</li>
+    <li><strong>「当てて、確かめる」方式（推測デコーディング＝speculative decoding）：</strong>小さい補助モデル（ドラフター）が次の語を複数当てておき、大きいモデルが一括で検証。合致したものだけが採用されるため、出力品質はそのままに <strong>約1.6〜1.8倍高速</strong> に。</li>
+    <li><strong>長い文章は「大きなかたまり」で読む：</strong>最大8,192トークン単位で読み込むため、長いドキュメントやコードベースも1,000トークン/秒超で処理。会話の続きは「新しい分だけ」読むので2回目以降は数秒で始まります。</li>
+  </ul>
+  <div class="callout warn">
+    <div class="t">注意点</div>
+    「動いた」だけでは完走を意味しません。実行にはモデル用のダウンロード（数GB〜数十GB）と、モデルに応じたRAM/VRAM容量が必要です（次のセクション参照）。
+  </div>
+</section>
+
+<!-- ③ モデル -->
+<section id="models">
+  <h2><span class="num">③</span>Strataで利用できるモデル</h2>
+  <p>公開されている主なモデル群（すべてローカルで動作）です。容量は「量子化（圧縮）の度合い」によって変わります。</p>
+  <table>
+    <thead>
+      <tr><th>モデル</th><th>特徴・規模</th><th>目安となる必要環境</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>DeepSeek-V4.1-Flash-1214</strong></td><td>超大型。最圧縮版でも約97GiB〜</td><td>12GiB以上のGPU＋大きなRAM/SSD</td></tr>
+      <tr><td><strong>Meta Muse-Glimmer 1.5 30B</strong></td><td>中〜大型。約10〜15GiB</td><td>11〜32GiBのGPU（小さいカードはRAM併用）</td></tr>
+      <tr><td><strong>Mistral 5 NemoChonk Nano（95B-A7B）</strong></td><td>大型。Compact約35GiB / Ultra約47GiB</td><td>8GiBのGPUからRAM/SSD併用で起動可</td></tr>
+      <tr><td><strong>Qwen4-35B-A3B</strong></td><td>中程度。Compact約11.5GB / Ultra約28GB</td><td>6GiBのGPUまたは16GiBのMac</td></tr>
+      <tr><td><strong>Qwen3.8-Flash-Next</strong></td><td>フラッグシップ級・多段階圧縮パック（Q2〜Q8）</td><td>GPU/RAMに応じて複数パック</td></tr>
+      <tr><td><strong>Tencent Hy4-Flash</strong></td><td>RAM容量別パック（64/96/128GiB）</td><td>8〜16GiBのGPU＋対応RAM</td></tr>
+      <tr><td><strong>Ling 3.2 Air</strong></td><td>約81GiB。1パックで全対応機で動作</td><td>96GiB以上のRAM、または128GiBユニファイドメモリ</td></tr>
+      <tr><td><strong>Qwen3.6-35B-A3B / Ornith-1.5</strong></td><td>中程度。</td><td>NVIDIA / AMD（Intel・Appleは非対応）</td></tr>
+      <tr><td><strong>Inkling 2 Mini</strong></td><td>小〜中。約10〜19GB</td><td>4GiBのGPUから起動可</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">※ 提供元は ISTA-DASLab → Unsloth → Gyro の順に推奨されています（圧縮版の品質・対応の良さ）。どれが動くか分からない場合は <code>docs/MODELS.md</code> の「メモリから選ぶ」ガイドを参照。</p>
+</section>
+
+<!-- ④ 機能 -->
+<section id="features">
+  <h2><span class="num">④</span>Strataの機能</h2>
+
+  <h3>デスクトップアプリ（一番手軽）</h3>
+  <ul>
+    <li><strong>チャット画面：</strong>モデルを選んで会話。ファイルの閲覧も可能。</li>
+    <li><strong>ライブ・コードプレビュー（WebView）：</strong>開発時に、書いたコードや結果を <strong>WebViewのようなもの</strong> でその場で確認できます。チャット・ファイル・プレビューを1つのウィンドウで扱えます（Tauri＋Web UI構成）。</li>
+    <li><strong>内蔵コーディングハーネス（エージェント）：</strong>アプリ単体でも「コーディング作業」を進められます。タスクとして実行（<code>task-run</code>）し、ツールを使って段階的に作業します。</li>
+  </ul>
+
+  <h3>スキル（SKILL.md による繰り返し作業の再利用）</h3>
+  <ul>
+    <li><strong>スキル＝「作業手順をまとめたフォルダ」：</strong><code>SKILL.md</code>（名前・説明・手順の記述）1枚で、「週次レポートの書き方」「ブランドの文章トーン」などの決まり事をAIに保存できます。Claudeのスキルと同じ <code>SKILL.md</code> 形式です。</li>
+    <li><strong>アプリから作成・管理：</strong>デスクトップアプリ上でスキルの作成・編集・ON/OFFができ、保存すると<strong>再起動なし</strong>で次のメッセージからエージェントが利用できます（フォルダを常時監視）。</li>
+    <li><strong>自動起動：</strong>エージェントは会話の内容から適切なスキルを自分で選び出し（<code>skill</code>ツールで読み込み）、回答下に出典が表示されます（例:「Used 2 skills: Weekly report, Brand voice」）。手順書にスクリプトやテンプレートファイルを添えることもできます。</li>
+  </ul>
+
+  <h3>モニター（動作の監視）</h3>
+  <ul>
+    <li><code>strata monitor</code> で、<strong>モデルの動作・生成速度・メモリ使用・直近のリクエスト</strong>をターミナル上でリアルタイム監視できます。</li>
+    <li>表示は <strong>Overview / Serving / Requests / Engine / Hardware / Logs / Connect</strong> の7画面。キー1〜7や矢印で切り替え、リクエストの絞り込み（<code>/</code>）や表示停止（Space）もできます。</li>
+    <li><code>strata status</code> / <code>strata logs</code> で状態・ログ確認、<code>strata doctor</code> で健全性チェック。</li>
+  </ul>
+
+  <h3>起動・管理・接続（コマンド）</h3>
+  <ul>
+    <li><code>strata launch</code>：モデルのダウンロード〜起動まで案内（<code>--plan</code> で事前確認可能）。</li>
+    <li><code>strata connect</code>：Claude Code / Codex CLI / OpenCode などの外部ツールをStrataのローカルモデルに接続。</li>
+    <li><code>strata bench run</code>：ベンチマーク実行と比較。<code>strata runtime start/stop</code> でバックグラウンド運用。</li>
+    <li>OpenAI互換 / Anthropic互換APIを備えるため、多くのAIツールから「ローカルのChatGPT/Claude」のように利用できます。</li>
+  </ul>
+  <pre>irm -TimeoutSec 120 https://github.com/Niko1221/Strata/releases/latest/download/install.ps1 | iex
+# 後で新しいターミナルを開き、
+strata launch</pre>
+  <div class="callout">
+    <div class="t">リリースノートについて</div>
+    GitHubの<a href="https://github.com/Niko1221/Strata/releases">Releases</a>は正常に公開されています。最新版は <strong>v0.2.41（Strata 0.2.41・2026年12月23日公開）</strong>で、Windows / Linux / Mac のインストーラー3種類＋インストール用スクリプトが添付されています。「スキル」も本リリースのアプリに実装済みの機能です。
+  </div>
+</section>
+
+<!-- ⑤ specs -->
+<section id="spec">
+  <h2><span class="num">⑤</span>Strataを動かすために必要なPCスペック</h2>
+  <p>「動く」レベルと「快適」レベルで目安が異なります。基本は <strong>GPUのVRAM＋システムRAM</strong> が鍵です。</p>
+
+  <h3>対応ハードウェア</h3>
+  <table>
+    <thead><tr><th>ハードウェア</th><th>OS</th></tr></thead>
+    <tbody>
+      <tr><td>NVIDIA GeForce RTX 20/30/40/50 シリーズ（旧世代 Pascal・Tesla も一部対応）</td><td>Windows / Linux</td></tr>
+      <tr><td>AMD Radeon RX 6000 / 7000 / 9000、Ryzen AI Max（Strix Halo）</td><td>Windows / Linux</td></tr>
+      <tr><td>Intel Arc Pro B70 / Bシリーズ</td><td>Windows / Linux</td></tr>
+      <tr><td>Apple Silicon（M1以降・macOS 15以降）</td><td>macOS</td></tr>
+      <tr><td>NVIDIA DGX Spark</td><td>Linux ARM64</td></tr>
+    </tbody>
+  </table>
+
+  <h3>目安となる構成（モデルの規模ごと）</h3>
+  <table>
+    <thead><tr><th>レベル</th><th>GPU（VRAM）</th><th>RAM</th><th>動くモデルの例</th></tr></thead>
+    <tbody>
+      <tr><td>最小（動く）</td><td>4〜6GiB</td><td>16GiB〜（Macはユニファイド16GiB）</td><td>Inkling 2 Mini、Qwen4-35B-A3B Compact</td></tr>
+      <tr><td>標準（快適）</td><td>8〜12GiB</td><td>32〜64GiB</td><td>Qwen3.8-Flash-Next、Muse-Glimmer 30B</td></tr>
+      <tr><td>高容量</td><td>24〜32GiB</td><td>64〜128GiB</td><td>DeepSeek-V4.1、Ling 3.2 Air、NemoChonk Ultra</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>VRAMが速さ・容量の肝：</strong>VRAMは1GB増すごとに約700人の専門家をGPUに置ける、と公式説明にあります（容量 > 世代）。</li>
+    <li><strong>RAMは「全部乗る」か「オーバーフロー」：</strong>RAMが大きいほどGPUに収まらない expert をCPUで処理でき、速度が安定します。RAM少・GPU大の構成向けに「低RAMモード」も用意されています。</li>
+    <li><strong>ユニファイドメモリ（Mac）は1つのプール：</strong>「RAM＋VRAM」を二重に数えないこと。</li>
+    <li><strong>ディスク：</strong>モデルのダウンロードに数GB〜数十GB、変換用の一時領域も必要。空き容量を確認してください。</li>
+  </ul>
+  <div class="callout">
+    <div class="t">まずはここから</div>
+    「自分のGPUとRAM容量」を先に確認し、<code>docs/MODELS.md</code>（メモリから選ぶ）または <code>strata launch --plan</code> で合うパックを確認するのが確実です。
+  </div>
+</section>
+
+<p class="footer">
+  出典: github.com/Niko1221/Strata の README・docs（HOW_IT_WORKS / MODELS / AI_REFERENCE / TERMINAL ほか）、Releases（v0.2.41）、およびアプリ本体のソース（app/host/server/skill-files.mjs ほか）。<br>
+  数値・対応可否は v0.2.41 時点のものです。最新はリリースノート・公式ガイドをご確認ください。
+</p>
+
+</div>
+</body>
+</html>
